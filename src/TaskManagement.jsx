@@ -210,7 +210,7 @@ function TaskManagement() {
             };
 
             const response = await fetch(
-                `${API_BASE}/create-bulk`,
+                `${API_BASE}/tasks/create-bulk`,
                 {
                     method: "POST",
                     headers: authHeaders,
