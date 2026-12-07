@@ -498,6 +498,13 @@ function Dashboard() {
                             <span>✉</span>
                             <span>Messages</span>
                         </button>
+                          <button
+                            onClick={() => navigate("/dailyform")}
+                            className="w-full flex items-center gap-3 px-4 py-3 rounded-lg hover:bg-white/5 hover:text-white text-left"
+                        >
+                            <span>🔖</span>
+                            <span>DailyUpdate</span>
+                        </button>
 
                     </div>
                 </div>

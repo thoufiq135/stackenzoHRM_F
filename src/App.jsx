@@ -7,6 +7,7 @@ import TaskManagement from './TaskManagement'
 import ProjectDetails from './ProjectDetails'
 import Projects from './projects'
 import Chat from './pages/chat.jsx'
+import DailyUpdate from './dailyUpdate.jsx'
 function App() {
   const [count, setCount] = useState(0)
 
@@ -19,6 +20,7 @@ function App() {
     <Route path="/projects/:projectId" element={<ProjectDetails/>}/>
     <Route path="/projects" element={<Projects/>}/>
     <Route path="/chat" element={<Chat />} />
+    <Route path="/DailyForm" element={<DailyUpdate/>}/>
 
    </Routes>
   </BrowserRouter>
