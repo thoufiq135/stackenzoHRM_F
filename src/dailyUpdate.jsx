@@ -1,6 +1,5 @@
-
 import React, { useState } from "react";
-
+import { useNavigate } from "react-router-dom";
 const API_BASE = "https://hrmbackend.stackenzo.com/api/dailyUpdate";
 
 export default function DailyUpdate() {
@@ -16,6 +15,14 @@ export default function DailyUpdate() {
     const [loading, setLoading] = useState(false);
     const [submitting, setSubmitting] = useState(false);
     const [activeTab, setActiveTab] = useState("today");
+const navigator=useNavigate()
+    // NEW: controls the full-screen success page
+    const [submitted, setSubmitted] = useState(false);
+    const [submittedInfo, setSubmittedInfo] = useState({
+        message: "",
+        taskCount: 0,
+        time: ""
+    });
 
     const [message, setMessage] = useState({
         type: "",
@@ -71,7 +78,6 @@ export default function DailyUpdate() {
                 `Tasks loaded successfully. ${fetchedTasks.length} task(s) found.`
             );
 
-            // Fetch previous reports
             await fetchHistory(email.trim());
 
         } catch (error) {
@@ -166,12 +172,21 @@ export default function DailyUpdate() {
                 throw new Error(result.message || "Report submission failed.");
             }
 
-            showMessage(
-                "success",
-                result.message || "Daily update submitted successfully!"
-            );
+            // Refresh history in the background
+            await fetchHistory(email.trim());
 
-            await fetchTasksAfterSubmit();
+            // Switch to full-screen success page
+            setSubmittedInfo({
+                message:
+                    result.message || "Your daily update has been submitted successfully!",
+                taskCount: taskUpdates.length,
+                time: new Date().toLocaleTimeString("en-IN", {
+                    hour: "2-digit",
+                    minute: "2-digit"
+                })
+            });
+            setSubmitted(true);
+            window.scrollTo({ top: 0, behavior: "smooth" });
 
         } catch (error) {
             showMessage("error", error.message);
@@ -181,10 +196,22 @@ export default function DailyUpdate() {
     };
 
     // ==========================================
-    // REFRESH AFTER SUBMISSION
+    // SUCCESS PAGE ACTIONS
     // ==========================================
-    const fetchTasksAfterSubmit = async () => {
-        await fetchHistory(email.trim());
+    const editReport = () => {
+        setSubmitted(false);
+        setActiveTab("today");
+        setMessage({ type: "", text: "" });
+    };
+
+    const viewHistory = () => {
+        setSubmitted(false);
+        setActiveTab("history");
+        setMessage({ type: "", text: "" });
+    };
+
+    const signOut = () => {
+        navigator("/dashboard")
     };
 
     const getInitials = name => {
@@ -222,6 +249,108 @@ export default function DailyUpdate() {
         }
     };
 
+    // ==========================================
+    // FULL-SCREEN SUCCESS PAGE
+    // ==========================================
+    if (submitted) {
+        return (
+            <div className="min-h-screen bg-slate-50 text-slate-800 flex flex-col">
+                <div className="flex-1 flex items-center justify-center px-5 py-10">
+                    <div className="w-full max-w-lg bg-white rounded-3xl border border-slate-200 shadow-sm p-8 sm:p-10 text-center">
+
+                        {/* Check icon */}
+                        <div className="mx-auto w-20 h-20 rounded-full bg-emerald-100 flex items-center justify-center mb-6">
+                            <svg
+                                className="w-10 h-10 text-emerald-600"
+                                fill="none"
+                                stroke="currentColor"
+                                strokeWidth="3"
+                                viewBox="0 0 24 24"
+                            >
+                                <path
+                                    strokeLinecap="round"
+                                    strokeLinejoin="round"
+                                    d="M5 13l4 4L19 7"
+                                />
+                            </svg>
+                        </div>
+
+                        <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">
+                            Successfully Submitted!
+                        </h1>
+
+                        <p className="text-slate-500 mt-3">
+                            {submittedInfo.message}
+                        </p>
+
+                        {/* Summary */}
+                        <div className="mt-7 grid grid-cols-2 gap-3 text-left">
+                            <div className="bg-slate-50 rounded-xl p-4">
+                                <p className="text-xs text-slate-400 font-semibold uppercase tracking-wide">
+                                    Employee
+                                </p>
+                                <p className="font-semibold text-sm mt-1 truncate">
+                                    {employee?.full_name || email}
+                                </p>
+                            </div>
+
+                            <div className="bg-slate-50 rounded-xl p-4">
+                                <p className="text-xs text-slate-400 font-semibold uppercase tracking-wide">
+                                    Submitted At
+                                </p>
+                                <p className="font-semibold text-sm mt-1">
+                                    {formatDate(new Date())}, {submittedInfo.time}
+                                </p>
+                            </div>
+
+                            <div className="bg-slate-50 rounded-xl p-4 col-span-2">
+                                <p className="text-xs text-slate-400 font-semibold uppercase tracking-wide">
+                                    Tasks Updated
+                                </p>
+                                <p className="font-semibold text-sm mt-1">
+                                    {submittedInfo.taskCount} task(s)
+                                </p>
+                            </div>
+                        </div>
+
+                        {/* Actions */}
+                        <div className="mt-8 flex flex-col gap-3">
+                            <button
+                                onClick={viewHistory}
+                                className="rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold px-6 py-3"
+                            >
+                                View Report History
+                            </button>
+
+                            <button
+                                onClick={editReport}
+                                className="rounded-xl border border-slate-300 hover:bg-slate-50 text-slate-700 font-semibold px-6 py-3"
+                            >
+                                Edit Today's Report
+                            </button>
+
+                            <button
+                                onClick={signOut}
+                                className="text-sm font-semibold text-slate-500 hover:text-slate-700 mt-2"
+                            >
+                                Dashboard
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <footer className="border-t border-slate-200 bg-white">
+                    <div className="max-w-6xl mx-auto px-5 py-5 text-center text-xs text-slate-400">
+                        Powered by Stackenzo | Employee Daily Reporting
+                    </div>
+                </footer>
+            </div>
+        );
+    }
+
+    // ==========================================
+    // MAIN FORM
+    // ==========================================
     return (
         <div className="min-h-screen bg-slate-50 text-slate-800">
 
